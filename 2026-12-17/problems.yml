@@ -8,3 +8,8 @@ published_at: null
 problems: 
   - title: "문자열과 정수"
     url: "https://acmicpc.net/problem/2216"
+  - title: "트리의 높이와 넓이"
+    url: "https://acmicpc.net/problem/2250"
+  - title: "나머지 구하기"
+    url: "https://school.programmers.co.kr/learn/courses/30/lessons/120810"
+    
