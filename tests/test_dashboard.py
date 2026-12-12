@@ -23,8 +23,7 @@ class Dashboard(unittest.TestCase):
         Path("config").mkdir()
         Path("config/members.yml").write_text("members: [{name: 테스트, github: example}]")
         self.main = Path("README.md")
-        self.main.write_text("manual\n<!-- CURRENT_WEEK:START --><!-- CURRENT_WEEK:END -->\n"
-                             "<!-- DASHBOARD:START --><!-- DASHBOARD:END -->\nend")
+        self.main.write_text("manual\n<!-- CURRENT_WEEK:START --><!-- CURRENT_WEEK:END -->\nend")
         self.root = Path("2026-12-17")
         self.root.mkdir()
         self.cfg = dict(week=15, host="테스트", start_date="2026-12-11", end_date=self.root.name,
@@ -35,7 +34,16 @@ class Dashboard(unittest.TestCase):
     def show(self):
         (self.root / "problems.yml").write_text(yaml.safe_dump(self.cfg))
         dash.render(NOW)
-        return self.main.read_text()
+        return (self.root / "README.md").read_text()
+
+    def test_main_only_links_to_week(self):
+        self.show()
+        original = self.main.read_text()
+        self.assertEqual(original, "manual\n<!-- CURRENT_WEEK:START -->\n\n"
+                         "**[15주차 대시보드 바로가기 →](./2026-12-17/)**\n\n<!-- CURRENT_WEEK:END -->\nend")
+        (self.folder / "solution.py").write_text("data")
+        self.assertIn("[●](./", self.show())
+        self.assertEqual(original, self.main.read_text())
 
     def test_publication_and_idempotence(self):
         self.cfg["problems"] = []
@@ -49,7 +57,6 @@ class Dashboard(unittest.TestCase):
         self.assertIn("출제 완료", text)
         self.assertIn("PRG-42576", text)
         self.assertEqual(text, self.show())
-        self.assertTrue(text.startswith("manual") and text.endswith("end"))
         dash.render(datetime(2026, 12, 18, tzinfo=dash.KST))
         self.assertIn("일정이 등록되지", self.main.read_text())
         self.assertIn("PRG-42576", (self.root / "README.md").read_text())
@@ -69,11 +76,11 @@ class Dashboard(unittest.TestCase):
         self.cfg["problems"] = []
         self.assertIn("아직 등록된 문제가 없습니다", self.show())
         self.cfg["problems"] = [PRG, dict(title="예시 2", url="https://www.acmicpc.net/problem/1003")]
-        for text in (self.show(), (self.root / "README.md").read_text()):
-            self.assertIn(f"| `PRG-42576` | [예시]({PRG['url']}) |", text)
-            self.assertIn("| `BOJ-1003` | [예시 2](https://www.acmicpc.net/problem/1003) |", text)
-            self.assertIn("2026-12-17/본인이름/PRG-42576/solution.py", text)
-            self.assertIn("| 멤버 | PRG-42576 | BOJ-1003 | 해결 |", text)
+        text = self.show()
+        self.assertIn(f"| `PRG-42576` | [예시]({PRG['url']}) |", text)
+        self.assertIn("| `BOJ-1003` | [예시 2](https://www.acmicpc.net/problem/1003) |", text)
+        self.assertIn("2026-12-17/본인이름/PRG-42576/solution.py", text)
+        self.assertIn("| 멤버 | PRG-42576 | BOJ-1003 | 해결 |", text)
 
     def test_versions_and_attempt(self):
         notes = self.folder / "README.md"
@@ -81,15 +88,27 @@ class Dashboard(unittest.TestCase):
             notes.write_text(empty)
             self.assertIn(" | ○ | 0/1 |", self.show())
         notes.write_text("시도")
-        for text in (self.show(), (self.root / "README.md").read_text()):
-            self.assertIn("[△](", text)
-            self.assertIn("0/1", text)
+        text = self.show()
+        self.assertIn("[△](", text)
+        self.assertIn("0/1", text)
         (self.folder / "solution_v1.py").touch()
         self.assertIn("0/1", self.show())
         for name in ("solution_v1.py", "solution_v2.cpp"):
             (self.folder / name).write_text("never execute")
         self.assertIn("[●]", self.show())
         self.assertIn("1/1", self.show())
+
+    def test_markdown_attempt(self):
+        (self.folder / "접근방식.md").write_text("동적 계획법")
+        (self.folder / "README.md").write_text("  ")
+        self.assertIn("[△](", self.show())
+        self.assertIn("0/1", self.show())
+        (self.folder / "접근방식.md").write_text("")
+        self.assertIn(" | ○ | 0/1 |", self.show())
+        (self.folder / "다른 풀이.MD").write_text("메모")
+        self.assertIn("[△](", self.show())
+        (self.folder / "solution.py").write_text("data")
+        self.assertIn("[●](", self.show())
 
     def test_solution_prefix(self):
         for name in ("solution.md", "solution", "solution.py.bak", "solution.png",
@@ -110,11 +129,10 @@ class Dashboard(unittest.TestCase):
             self.show()
             for hour in (19, 20, 21):
                 dash.render(datetime(2026, 12, 17, hour, tzinfo=dash.KST))
-                for path in (self.main, self.root / "README.md"):
-                    text = path.read_text()
-                    self.assertIn("[●]", text)
-                    self.assertIn("1/1", text)
-                    self.assertNotRegex(text, "[◆◐]")
+                text = (self.root / "README.md").read_text()
+                self.assertIn("[●]", text)
+                self.assertIn("1/1", text)
+                self.assertNotRegex(text, "[◆◐]")
 
     def test_duplicate_and_missing(self):
         with self.assertRaises(ValueError):
@@ -152,7 +170,7 @@ class Dashboard(unittest.TestCase):
         dash.render(datetime(2026, 12, 17, 23, 59, tzinfo=dash.KST), prepare=True)
         self.assertFalse(Path("2026-12-31").exists())
         dash.render(datetime(2026, 12, 18, tzinfo=dash.KST), prepare=True)
-        self.assertIn("16주차", self.main.read_text())
+        self.assertIn("[16주차 대시보드 바로가기 →](./2026-12-24/)", self.main.read_text())
         self.assertTrue(config.read_text().endswith("# manual"))
         self.assertEqual(answer.read_text(), "preserve")
         self.assertEqual(dash.load(Path("2026-12-31/problems.yml"))["host"], "테스트")

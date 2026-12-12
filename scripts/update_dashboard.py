@@ -87,15 +87,15 @@ def submission_status(folder):
             continue
         if is_code(path):
             return "●"
-        if path.name == "README.md":
+        if not attempted and path.suffix.lower() == ".md":
             with path.open("rb") as notes:
                 attempted = any(chunk.strip() for chunk in iter(lambda: notes.read(8192), b""))
     return "△" if attempted else "○"
 
 
-def progress(root, people, keys, prefix):
+def progress(root, people, keys):
     columns = list(keys) or ["문제 1", "문제 2", "문제 3"]
-    rows = ["### 멤버별 진행도", "", "| 멤버 | " + " | ".join(columns) + " | 해결 |",
+    rows = ["## Dashboard", "", "| 멤버 | " + " | ".join(columns) + " | 해결 |",
             "| :--- |" + " :---: |" * (len(columns) + 1)]
     for name in sorted(people):
         require(not (root / name).is_symlink(), "멤버 폴더 오류")
@@ -104,7 +104,7 @@ def progress(root, people, keys, prefix):
             mark = submission_status(root / name / key)
             if mark != "○":
                 solved += int(mark == "●")
-                link = quote(f"{prefix}{name}/{key}/")
+                link = quote(f"./{name}/{key}/")
                 cells.append(f"[{mark}]({link})")
             else:
                 cells.append("○")
@@ -217,36 +217,38 @@ def render(now=None, *, prepare=False):
                 state = "출제 중"
         if partial:
             state = "출제 중"
-        summary = ("| 주차 | 기간 (KST) | 출제자 | 출제 상태 |\n"
-                   "| :---: | :---: | :---: | :---: |\n"
-                   f"| [{week}주차](./{root}/) | {short(start)} ~ {short(end)} | {people[host]} | {state} |")
-        summary += f"\n\n**토론일** {discussion.year}/{short(discussion)}"
+        meeting = f"{discussion.year}/{short(discussion)}"
         if deadline:
-            summary += f" {deadline:%H:%M} (KST)"
-        summary += " · 제출 마감은 토론 시작 전입니다."
-        summary += "\n\n### 출제 문제\n\n"
+            meeting += f" {deadline:%H:%M}"
+        summary = (
+            f"# Week {week}\n\n"
+            f"**{start.year}/{short(start)} ~ {end.year}/{short(end)} (KST)**\n\n"
+            "| 출제자 | 토론일 (KST) | 출제 상태 |\n"
+            "| :---: | :---: | :---: |\n"
+            f"| {people[host]} | {meeting} | {state} |\n\n"
+            "토론 시작 전까지 제출해 주세요.\n\n## Problems\n\n"
+        )
         if items:
-            summary += "| 제출 폴더 (플랫폼-문제번호) | 문제 링크 |\n| :--- | :--- |\n"
-            summary += "\n".join(f"| `{key}` | {link} |" for key, link in items.items())
-            summary += f"\n\n제출 경로 예시 — `{root}/본인이름/{next(iter(items))}/solution.py`"
+            summary += "| 플랫폼 | 제출 폴더 | 문제 링크 |\n| :--- | :--- | :--- |\n"
+            platforms = {"BOJ": "백준", "PRG": "프로그래머스"}
+            for key, link in items.items():
+                code = key.split("-", 1)[0]
+                summary += f"| {platforms.get(code, code)} | `{key}` | {link} |\n"
+            summary += f"\n제출 경로 예시 — `{root}/본인이름/{next(iter(items))}/solution.py`"
         else:
             summary += "아직 등록된 문제가 없습니다. 등록되면 문제 링크와 제출 폴더명이 표시됩니다."
         weekly = root / "README.md"
         require(not weekly.is_symlink(), "주차 README 경로 오류")
         template = "<!-- WEEK:START -->\n<!-- WEEK:END -->\n"
         text = weekly.read_text() if weekly.exists() else template
-        board = progress(root, people, items, "./")
-        outputs[weekly] = section(text, "WEEK", f"# {week}주차\n\n" +
-                                  summary.replace(f"(./{root}/)", "(./)", 1) + "\n\n" + board)
+        board = progress(root, people, items)
+        outputs[weekly] = section(text, "WEEK", f"{summary}\n\n{board}")
         if start <= now.date() <= end:
-            current = summary, board.replace("](./", f"](./{root}/")
+            current = f"**[{week}주차 대시보드 바로가기 →](./{root}/)**"
     require(weeks, "주차 설정이 없습니다")
     main = Path("README.md")
     require(not main.is_symlink(), "README 경로 오류")
-    if current is None:
-        current = "이번 주 일정이 등록되지 않았습니다.", progress(Path("."), people, {}, "")
-    text = section(main.read_text(), "CURRENT_WEEK", current[0])
-    outputs[main] = section(text, "DASHBOARD", current[1])
+    outputs[main] = section(main.read_text(), "CURRENT_WEEK", current or "이번 주 일정이 등록되지 않았습니다.")
     for keep in placeholders:
         keep.parent.mkdir(parents=True, exist_ok=True)
         if not keep.exists():

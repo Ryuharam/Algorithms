@@ -1,24 +1,26 @@
 <!-- WEEK:START -->
 
-# 15주차
+# Week 15
 
-| 주차 | 기간 (KST) | 출제자 | 출제 상태 |
-| :---: | :---: | :---: | :---: |
-| [15주차](./) | 12/11(금) ~ 12/17(목) | [이호준](https://github.com/HojuneLee0106) | 출제 완료 |
+**2026/12/11(금) ~ 2026/12/17(목) (KST)**
 
-**토론일** 2026/12/17(목) · 제출 마감은 토론 시작 전입니다.
+| 출제자 | 토론일 (KST) | 출제 상태 |
+| :---: | :---: | :---: |
+| [이호준](https://github.com/HojuneLee0106) | 2026/12/17(목) | 출제 완료 |
 
-### 출제 문제
+토론 시작 전까지 제출해 주세요.
 
-| 제출 폴더 (플랫폼-문제번호) | 문제 링크 |
-| :--- | :--- |
-| `BOJ-2216` | [문자열과 정수](https://acmicpc.net/problem/2216) |
-| `BOJ-2250` | [트리의 높이와 넓이](https://acmicpc.net/problem/2250) |
-| `PRG-120810` | [나머지 구하기](https://school.programmers.co.kr/learn/courses/30/lessons/120810) |
+## Problems
+
+| 플랫폼 | 제출 폴더 | 문제 링크 |
+| :--- | :--- | :--- |
+| 백준 | `BOJ-2216` | [문자열과 정수](https://acmicpc.net/problem/2216) |
+| 백준 | `BOJ-2250` | [트리의 높이와 넓이](https://acmicpc.net/problem/2250) |
+| 프로그래머스 | `PRG-120810` | [나머지 구하기](https://school.programmers.co.kr/learn/courses/30/lessons/120810) |
 
 제출 경로 예시 — `2026-12-17/본인이름/BOJ-2216/solution.py`
 
-### 멤버별 진행도
+## Dashboard
 
 | 멤버 | BOJ-2216 | BOJ-2250 | PRG-120810 | 해결 |
 | :--- | :---: | :---: | :---: | :---: |
