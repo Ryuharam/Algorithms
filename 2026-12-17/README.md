@@ -24,7 +24,7 @@
 
 | 멤버 | BOJ-2216 | BOJ-2250 | PRG-120810 | 해결 |
 | :--- | :---: | :---: | :---: | :---: |
-| [김세령](https://github.com/kimSR0916) | ○ | ○ | ○ | 0/3 |
+| [김세령](https://github.com/kimSR0916) | [△](./%EA%B9%80%EC%84%B8%EB%A0%B9/BOJ-2216/) | ○ | ○ | 0/3 |
 | [박지원](https://github.com/dionypark) | [●](./%EB%B0%95%EC%A7%80%EC%9B%90/BOJ-2216/) | ○ | ○ | 1/3 |
 | [원정재](https://github.com/Quart512) | ○ | ○ | ○ | 0/3 |
 | [유하람](https://github.com/Ryuharam) | [●](./%EC%9C%A0%ED%95%98%EB%9E%8C/BOJ-2216/) | ○ | ○ | 1/3 |
