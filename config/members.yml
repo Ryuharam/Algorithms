@@ -1,0 +1,14 @@
+# 목록 순서대로 출제하고 마지막 멤버 다음에는 처음으로 돌아갑니다.
+members:
+  - name: 원정재
+    github: Quart512
+  - name: 유하람
+    github: Ryuharam
+  - name: 이호준
+    github: HojuneLee0106
+  - name: 김세령
+    github: kimSR0916
+  - name: 이선우
+    github: Sen-Yu
+  - name: 박지원
+    github: dionypark
