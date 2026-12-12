@@ -4,5 +4,10 @@ start_date: '2026-12-18'
 end_date: '2026-12-24'
 discussion_date: '2026-12-24'
 discussion_time: null
-published_at: null
-problems: []
+problems:
+  - title: ""
+    url: ""
+  - title: ""
+    url: ""
+  - title: ""
+    url: ""

@@ -4,7 +4,6 @@ import tempfile
 import unittest
 from datetime import datetime
 from pathlib import Path
-from unittest.mock import patch
 
 import yaml
 
@@ -42,6 +41,8 @@ class Dashboard(unittest.TestCase):
         self.cfg["problems"] = []
         self.assertIn("출제 전", self.show())
         self.cfg["problems"] = [PRG]
+        self.assertIn("출제 완료", self.show())
+        self.cfg["published_at"] = "2026-12-14T00:00:00+09:00"
         self.assertIn("출제 중", self.show())
         self.cfg["published_at"] = "2026-12-13T00:00:00+09:00"
         text = self.show()
@@ -53,6 +54,17 @@ class Dashboard(unittest.TestCase):
         self.assertIn("일정이 등록되지", self.main.read_text())
         self.assertIn("PRG-42576", (self.root / "README.md").read_text())
 
+    def test_problem_slots(self):
+        self.cfg["problems"] = [{"title": "", "url": ""} for _ in range(3)]
+        self.assertIn("출제 전", self.show())
+        self.cfg["problems"][0]["title"] = "예시"
+        self.assertIn("출제 중", self.show())
+        self.cfg["problems"][0]["url"] = PRG["url"]
+        text = self.show()
+        self.assertIn("출제 완료", text)
+        self.assertIn("0/1", text)
+        self.assertIn("2026/12/17(목)", text)
+
     def test_problem_table(self):
         self.cfg["problems"] = []
         self.assertIn("아직 등록된 문제가 없습니다", self.show())
@@ -60,30 +72,49 @@ class Dashboard(unittest.TestCase):
         for text in (self.show(), (self.root / "README.md").read_text()):
             self.assertIn(f"| `PRG-42576` | [예시]({PRG['url']}) |", text)
             self.assertIn("| `BOJ-1003` | [예시 2](https://www.acmicpc.net/problem/1003) |", text)
-            self.assertIn("2026-12-17/본인이름/PRG-42576/solution_v1.py", text)
+            self.assertIn("2026-12-17/본인이름/PRG-42576/solution.py", text)
             self.assertIn("| 멤버 | PRG-42576 | BOJ-1003 | 해결 |", text)
 
     def test_versions_and_attempt(self):
-        (self.folder / "README.md").write_text("시도")
-        self.assertIn("[△]", self.show())
+        notes = self.folder / "README.md"
+        for empty in ("", "  \n"):
+            notes.write_text(empty)
+            self.assertIn(" | ○ | 0/1 |", self.show())
+        notes.write_text("시도")
+        for text in (self.show(), (self.root / "README.md").read_text()):
+            self.assertIn("[△](", text)
+            self.assertIn("0/1", text)
         (self.folder / "solution_v1.py").touch()
         self.assertIn("0/1", self.show())
         for name in ("solution_v1.py", "solution_v2.cpp"):
             (self.folder / name).write_text("never execute")
-        self.assertIn("[◆]", self.show())
+        self.assertIn("[●]", self.show())
         self.assertIn("1/1", self.show())
 
-    def test_deadline(self):
-        self.cfg["discussion_time"] = "20:00"
-        (self.folder / "solution_v2.py").write_text("data")
-        end = int(datetime(2026, 12, 17, 20, tzinfo=dash.KST).timestamp())
-        for offset, mark in [(-1, "●"), (0, "◐"), (1, "◐")]:
-            log = "".join(f"@{stamp}\0\n:000000 100644 old blob A\0{self.folder}/solution_v{i}.py\0"
-                          for i, stamp in enumerate([end + offset, end + 60], 1))
-            def git(args, **kwargs):
-                return log if args[1] == "log" else b"4"
-            with patch.object(subprocess, "check_output", git):
-                self.assertIn(f"[{mark}]", self.show())
+    def test_solution_prefix(self):
+        for name in ("solution.md", "solution", "solution.py.bak", "solution.png",
+                     "solution.txt", "my_solution.py", "solution.class"):
+            (self.folder / name).write_text("data")
+        self.assertIn("0/1", self.show())
+        for name in ("solution.py", "Solution.java", "solution_dp.cpp", "solution2.rs",
+                     "solution-재귀.js", "solution_v1.py"):
+            with self.subTest(name=name):
+                self.assertTrue(dash.is_code(Path(name)))
+                (self.folder / name).write_text("data")
+                self.assertIn("1/1", self.show())
+
+    def test_submission_independent_of_deadline(self):
+        (self.folder / "solution.py").write_text("data")
+        for clock in (None, "20:00"):
+            self.cfg["discussion_time"] = clock
+            self.show()
+            for hour in (19, 20, 21):
+                dash.render(datetime(2026, 12, 17, hour, tzinfo=dash.KST))
+                for path in (self.main, self.root / "README.md"):
+                    text = path.read_text()
+                    self.assertIn("[●]", text)
+                    self.assertIn("1/1", text)
+                    self.assertNotRegex(text, "[◆◐]")
 
     def test_duplicate_and_missing(self):
         with self.assertRaises(ValueError):
@@ -108,7 +139,8 @@ class Dashboard(unittest.TestCase):
         nxt = Path("2026-12-24")
         config = nxt / "problems.yml"
         value = yaml.safe_load(config.read_text())
-        self.assertEqual((value["week"], value["host"], value["problems"]), (16, "다음", []))
+        self.assertEqual((value["week"], value["host"], value["discussion_date"]), (16, "다음", nxt.name))
+        self.assertEqual(value["problems"], [{"title": "", "url": ""}] * 3)
         for name in ("테스트", "다음"):
             self.assertTrue((nxt / name / ".gitkeep").is_file())
         self.assertIn("15주차", self.main.read_text())
